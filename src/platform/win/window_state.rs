@@ -157,7 +157,7 @@ impl WindowState {
 
     #[inline]
     pub fn create_timer(&self, duration: Duration) -> Result<TimerHandle, super::PlatformError> {
-        Ok(self.shared.user_timers.add_new_timer(self.hwnd, duration)?)
+        self.shared.user_timers.add_new_timer(self.hwnd, duration)
     }
 }
 

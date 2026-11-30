@@ -18,13 +18,16 @@ mod wgl;
 pub use wgl::*;
 
 use crate::dpi::PhysicalSize;
+use crate::platform::PlatformError;
 pub use data::WindowData;
 pub use handle::*;
 pub use proc::wnd_proc;
 use std::ptr::{null_mut, NonNull};
 use std::rc::Rc;
 use window_class::RegisteredClass;
-use windows_core::{Error, Result, HSTRING};
+#[cfg(feature = "opengl")]
+use windows_core::Result;
+use windows_core::{Error, HSTRING};
 
 use crate::wrappers::win32::dpi::DpiAwarenessGuard;
 use crate::wrappers::win32::h_instance::HInstance;
@@ -86,10 +89,13 @@ pub unsafe fn use_window<W: WindowImpl>(hwnd: HWnd, handler: impl FnOnce(&W)) {
 /// its handler methods.
 /// For any non-trivial operations (e.g. window resizing, GL context creation, etc.), put them in
 /// [`WindowImpl::after_create`] instead.
+///
+/// If [`WindowImpl::non_client_create`] or [`WindowImpl::after_create`] fails, the window is not
+/// created and that error is returned.
 pub fn create_window<W: WindowImpl>(
     title: &HSTRING, style: WindowStyle, nc_size: PhysicalSize<u32>, parent: Option<HWnd>,
     _dpi_ctx: &DpiAwarenessGuard, initializer: impl FnOnce(HWnd) -> W + 'static,
-) -> Result<HWnd> {
+) -> core::result::Result<HWnd, PlatformError> {
     let instance = HInstance::get_from_dll();
     let window_class = RegisteredClass::register_new(instance, Some(wnd_proc::<W>))?;
 
@@ -112,7 +118,11 @@ pub fn create_window<W: WindowImpl>(
         )
     };
 
-    let Some(hwnd) = NonNull::new(hwnd) else { return Err(Error::from_thread()) };
+    let Some(hwnd) = NonNull::new(hwnd) else {
+        // If our window procedure aborted the creation, it left its error behind. Otherwise
+        // CreateWindowExW failed on its own, and the reason is in the thread's last error.
+        return Err(data.take_creation_error().unwrap_or_else(|| Error::from_thread().into()));
+    };
     // SAFETY: This Hwnd is valid since it came from CreateWindowExW
     let hwnd = unsafe { HWnd::from_raw(hwnd) };
 

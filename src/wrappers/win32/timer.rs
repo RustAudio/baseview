@@ -92,7 +92,7 @@ impl TimerList {
         Self { timers: Vec::new().into(), timer_window: None.into(), timer_fn }
     }
 
-    fn get_or_create_timer_window(&self, baseview_window: HWnd) -> Result<HWnd, Error> {
+    fn get_or_create_timer_window(&self, baseview_window: HWnd) -> PlatformResult<HWnd> {
         if let Some(timer_window) = self.timer_window.get() {
             return Ok(timer_window);
         }
@@ -126,7 +126,7 @@ impl TimerList {
 
     pub fn add_new_timer(
         &self, baseview_window: HWnd, timeout: Duration,
-    ) -> Result<TimerId, Error> {
+    ) -> PlatformResult<TimerId> {
         let timeout_msec = timeout.as_millis().try_into().unwrap_or(u32::MAX);
         let timer_window = self.get_or_create_timer_window(baseview_window)?;
         let new_timer_id = self.get_new_timer_id();
