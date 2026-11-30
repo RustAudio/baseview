@@ -240,7 +240,7 @@ impl BaseviewWindow {
                 }
             }
         };
-        Ok(create_window(&title, style, rect.size(), parent, &dpi_ctx, initializer)?)
+        create_window(&title, style, rect.size(), parent, &dpi_ctx, initializer)
     }
 
     fn notify_destroyed_to_host(&self) {

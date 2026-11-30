@@ -15,6 +15,9 @@ mod waker;
 mod window;
 mod window_state;
 
+#[cfg(test)]
+mod tests;
+
 pub(crate) use dpi::DpiScalingStrategy;
 pub use error::{PlatformError, PlatformResult};
 pub use parent_handle::*;

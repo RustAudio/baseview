@@ -93,7 +93,7 @@ pub unsafe extern "system" fn wnd_proc<W: WindowImpl>(
     }
 }
 
-unsafe fn handle_error_as_fatal<W>(
+unsafe fn handle_error_as_fatal<W: WindowImpl>(
     result: core::result::Result<(), PlatformError>, window: HWnd,
     inner_ptr: NonNull<WindowData<W>>,
 ) -> LRESULT {
@@ -107,11 +107,15 @@ unsafe fn handle_error_as_fatal<W>(
             // First, revoke ownership from the window, we don't want it to be used by any subsequent messages.
             let _ = window.set_userdata_ptr(core::ptr::null::<W>());
 
+            crate::error!("Window initializer failed while trying to create window: {}", &e);
+
+            // Hand the error over to create_window, which still holds its own reference to the data.
+            inner_ptr.as_ref().set_creation_error(e);
+
             // Try to recover and free the received pointer data. But if this also fails, better to leak
             // it than risk crashing
             drop(Rc::from_raw(inner_ptr.as_ptr()));
 
-            crate::error!("Window initializer failed while trying to create window: {}", e);
             -1
         }
     }
