@@ -30,8 +30,9 @@ use std::ops::RangeInclusive;
 
 use crate::platform::BaseviewWindow;
 use crate::wrappers::win32::window::{HWnd, WmKeyboard};
-use crate::{Event, WindowEvent};
+use crate::{Event, EventStatus, WindowEvent};
 use keyboard_types::{Code, Key, KeyState, KeyboardEvent, Location, Modifiers, NamedKey};
+use windows::Win32::UI::WindowsAndMessaging::{GetParent, PostMessageW};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, WPARAM},
     System::SystemServices::{MK_CONTROL, MK_SHIFT},
@@ -711,7 +712,22 @@ impl WmKeyboard for BaseviewWindow {
         };
 
         if let Some(event) = opt_event {
-            self.handle_event(Event::Keyboard(event));
+            let status = self.handle_event(Event::Keyboard(event));
+            // forward ignored events. based on: https://github.com/RustAudio/baseview/pull/260
+            if status == EventStatus::Ignored {
+                let parent =
+                    unsafe { GetParent(windows::Win32::Foundation::HWND(window.as_raw())) };
+                if let Ok(parent) = parent {
+                    unsafe {
+                        let _ = PostMessageW(
+                            Some(parent),
+                            msg,
+                            windows::Win32::Foundation::WPARAM(wparam),
+                            windows::Win32::Foundation::LPARAM(lparam),
+                        );
+                    }
+                }
+            }
         }
 
         msg != WM_SYSKEYDOWN
