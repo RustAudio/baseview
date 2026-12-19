@@ -713,7 +713,7 @@ impl WmKeyboard for BaseviewWindow {
 
         if let Some(event) = opt_event {
             let status = self.handle_event(Event::Keyboard(event));
-            // forward ignored events. based on: https://github.com/RustAudio/baseview/pull/260
+            // forward ignored events
             if status == EventStatus::Ignored {
                 let parent =
                     unsafe { GetParent(windows::Win32::Foundation::HWND(window.as_raw())) };
