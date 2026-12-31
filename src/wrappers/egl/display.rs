@@ -81,7 +81,13 @@ impl Egl {
     }
 
     fn create_display_basic(&self, connection: &XlibConnection) -> Option<NonNull<c_void>> {
-        let result = unsafe { (self.inner.functions.eglGetDisplay)(connection.as_raw().cast()) };
+        let result = unsafe {
+            (self.inner.functions.eglGetPlatformDisplay)(
+                sys::PLATFORM_X11_KHR,
+                connection.as_raw().cast(),
+                std::ptr::null(),
+            )
+        };
         NonNull::new(result)
     }
 

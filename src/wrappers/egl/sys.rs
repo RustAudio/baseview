@@ -19,7 +19,8 @@ pub type eglGetError = unsafe extern "system" fn() -> c_int;
 pub type eglBindAPI = unsafe extern "system" fn(Enum) -> Boolean;
 pub type eglQueryAPI = unsafe extern "system" fn() -> Enum;
 pub type eglQueryString = unsafe extern "system" fn(EGLDisplay, Int) -> *const c_char;
-pub type eglGetDisplay = unsafe extern "system" fn(NativeDisplayType) -> EGLDisplay;
+pub type eglGetPlatformDisplay =
+    unsafe extern "system" fn(Enum, NativeDisplayType, *const isize) -> EGLDisplay;
 pub type eglInitialize =
     unsafe extern "system" fn(display: EGLDisplay, major: *mut Int, minor: *mut Int) -> Boolean;
 pub type eglTerminate = unsafe extern "system" fn(display: EGLDisplay) -> Boolean;
@@ -66,6 +67,7 @@ pub type eglSwapBuffers =
 
 pub const ENUM_NONE: Enum = 0x3038;
 pub const OPENGL_API: Enum = 0x30A2;
+pub const PLATFORM_X11_KHR: Enum = 0x31D5;
 pub const FALSE: Boolean = 0;
 pub const NO_DISPLAY: EGLDisplay = 0 as EGLDisplay;
 pub const EXTENSIONS: Int = 0x3055;
@@ -123,7 +125,7 @@ pub struct Functions {
     pub eglBindAPI: eglBindAPI,
     pub eglQueryAPI: eglQueryAPI,
     pub eglQueryString: eglQueryString,
-    pub eglGetDisplay: eglGetDisplay,
+    pub eglGetPlatformDisplay: eglGetPlatformDisplay,
     pub eglInitialize: eglInitialize,
     pub eglTerminate: eglTerminate,
     pub eglChooseConfig: eglChooseConfig,
@@ -145,7 +147,7 @@ impl Functions {
             eglBindAPI: Self::get(library, c"eglBindAPI")?,
             eglQueryAPI: Self::get(library, c"eglQueryAPI")?,
             eglQueryString: Self::get(library, c"eglQueryString")?,
-            eglGetDisplay: Self::get(library, c"eglGetDisplay")?,
+            eglGetPlatformDisplay: Self::get(library, c"eglGetPlatformDisplay")?,
             eglInitialize: Self::get(library, c"eglInitialize")?,
             eglTerminate: Self::get(library, c"eglTerminate")?,
             eglChooseConfig: Self::get(library, c"eglChooseConfig")?,
